@@ -17,6 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="io.css">
+<style>html.locked,html.locked body{overflow:hidden;height:100%}</style>
 </head>
 <body>
 <section class="vhero" id="top" aria-label="Honey Streaming commercial">
@@ -31,7 +32,6 @@
     <small>Short film, under a minute</small>
   </button>
   <div class="vbar">
-    <button class="btn" id="skip" type="button">Skip to the message &darr;</button>
     <button class="btn primary" id="replay" type="button" hidden>&#8635; Replay with sound</button>
   </div>
 </section>
@@ -52,20 +52,22 @@
 <script>
 (function(){
   var v=document.getElementById('ad'),snd=document.getElementById('sound'),
-      skip=document.getElementById('skip'),rep=document.getElementById('replay'),
+      rep=document.getElementById('replay'),
       story=document.getElementById('story'),done=false;
+  var root=document.documentElement;root.classList.add('locked');window.scrollTo(0,0);
+  function unlock(){root.classList.remove('locked');}
+  v.addEventListener('error',unlock);
   function toStory(){story.scrollIntoView({behavior:'smooth'});}
   function playSound(){
     v.currentTime=0;v.muted=false;v.volume=1;
     var p=v.play();if(p&&p.catch)p.catch(function(){v.muted=true;v.play();});
-    snd.classList.add('hidden');rep.hidden=true;skip.hidden=false;done=false;
+    snd.classList.add('hidden');rep.hidden=true;done=false;
   }
   snd.addEventListener('click',playSound);
-  rep.addEventListener('click',function(){window.scrollTo({top:0,behavior:'smooth'});playSound();});
-  skip.addEventListener('click',function(){v.pause();toStory();rep.hidden=false;});
+  rep.addEventListener('click',function(){root.classList.add('locked');window.scrollTo({top:0,behavior:'smooth'});playSound();});
   // a tap on the video itself also starts sound
   v.addEventListener('click',function(){if(v.muted&&!snd.classList.contains('hidden'))playSound();});
-  v.addEventListener('ended',function(){done=true;rep.hidden=false;skip.hidden=true;setTimeout(function(){if(done&&window.scrollY<10)toStory();},600);});
+  v.addEventListener('ended',function(){done=true;rep.hidden=false;unlock();setTimeout(function(){if(done&&window.scrollY<10)toStory();},600);});
   // Try to start with sound. If the browser refuses (no prior interaction), start muted
   // and switch the sound on at the visitor's first click, tap or key press.
   function unmuteOnGesture(){
