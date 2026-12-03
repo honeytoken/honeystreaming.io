@@ -21,7 +21,7 @@
 </head>
 <body>
 <section class="vhero" id="top" aria-label="Honey Streaming commercial">
-  <video id="ad" src="commercial.mp4" poster="poster.jpg" playsinline preload="auto"></video>
+  <video id="ad" src="commercial.mp4" poster="poster.jpg" playsinline webkit-playsinline preload="auto"></video>
   <div class="shade"></div>
   <div class="vtop">
     <a class="brand" href="#top"><img src="logo.svg" alt="" width="40" height="40"><span>Honey Streaming</span></a>
@@ -58,33 +58,39 @@
   function unlock(){root.classList.remove('locked');}
   v.addEventListener('error',unlock);
   function toStory(){story.scrollIntoView({behavior:'smooth'});}
+  function hideBtn(){snd.classList.add('hidden');}
   function playSound(){
-    v.currentTime=0;v.muted=false;v.volume=1;
-    var p=v.play();if(p&&p.catch)p.catch(function(){v.muted=true;v.play();});
-    snd.classList.add('hidden');rep.hidden=true;done=false;
+    v.muted=false;v.volume=1;
+    try{v.currentTime=0;}catch(e){}
+    var p=v.play();
+    if(p&&p.then){
+      p.then(function(){hideBtn();rep.hidden=true;done=false;}).catch(function(){
+        v.muted=true;var p2=v.play();if(p2&&p2.catch)p2.catch(function(){});
+      });
+    }else{hideBtn();rep.hidden=true;done=false;}
   }
   snd.addEventListener('click',playSound);
   rep.addEventListener('click',function(){root.classList.add('locked');window.scrollTo({top:0,behavior:'smooth'});playSound();});
   // a tap on the video itself also starts sound
-  v.addEventListener('click',function(){if(v.muted&&!snd.classList.contains('hidden'))playSound();});
+  v.addEventListener('click',function(){if(v.muted||v.paused)playSound();});
   v.addEventListener('ended',function(){done=true;rep.hidden=false;unlock();setTimeout(function(){if(done&&window.scrollY<10)toStory();},600);});
-  // Try to start with sound. If the browser refuses (no prior interaction), start muted
-  // and switch the sound on at the visitor's first click, tap or key press.
+  // Try to start with sound. If the browser refuses (phones always do), start muted,
+  // keep the big sound button visible, and let a tap anywhere switch the sound on.
   function unmuteOnGesture(){
-    function go(){
-      ['click','touchend','keydown','pointerdown'].forEach(function(t){document.removeEventListener(t,go,true);});
-      if(v.muted&&!v.ended){v.muted=false;v.volume=1;var q=v.play();if(q&&q.catch)q.catch(function(){});}
-      snd.classList.add('hidden');
+    function go(e){
+      if(e&&e.target&&(e.target===snd||snd.contains(e.target)))return; // button has its own handler
+      ['click','touchend'].forEach(function(t){document.removeEventListener(t,go,true);});
+      playSound();
     }
-    ['click','touchend','keydown','pointerdown'].forEach(function(t){document.addEventListener(t,go,true);});
+    ['click','touchend'].forEach(function(t){document.addEventListener(t,go,true);});
   }
   v.muted=false;v.volume=1;
   var p=v.play();
   if(p&&p.then){
-    p.then(function(){snd.classList.add('hidden');}).catch(function(){
+    p.then(function(){hideBtn();}).catch(function(){
       v.muted=true;var p2=v.play();if(p2&&p2.catch)p2.catch(function(){});unmuteOnGesture();
     });
-  }else{snd.classList.add('hidden');}
+  }
   // pause when scrolled away
   if('IntersectionObserver' in window){
     new IntersectionObserver(function(e){if(!e[0].isIntersecting&&!v.paused)v.pause();},{threshold:0}).observe(v);
